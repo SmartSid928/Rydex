@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: rydex-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: gunicorn backend.app:app --workers 1 --threads 4 --timeout 180
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: RYDEX_DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: RYDEX_UPLOADS_BUCKET
+        value: rydex-uploads
+      - key: RYDEX_SNAPSHOTS_BUCKET
+        value: rydex-detections
+      - key: RYDEX_REQUIRE_REMOTE_STORAGE
+        value: "true"
+      - key: RYDEX_MAX_UPLOAD_BYTES
+        value: "50000000"
+      - key: RYDEX_CORS_ORIGINS
+        sync: false

@@ -1,0 +1,1 @@
+"""RYDEX Flask application package."""

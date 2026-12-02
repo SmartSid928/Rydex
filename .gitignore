@@ -1,0 +1,10 @@
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+backend/database/*.db
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/detections/*
+!backend/detections/.gitkeep
+.env
