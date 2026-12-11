@@ -278,37 +278,6 @@ def video_report(video_id):
         ]
     })
 
-@api.get("/videos/<int:video_id>/report")
-def video_report(video_id):
-    video = Video.query.get_or_404(video_id)
-
-    detections = Detection.query.filter_by(
-        video_id=video.id
-    ).order_by(Detection.timestamp.desc()).all()
-
-    return jsonify({
-        "video": _serialize_video(video),
-        "summary": {
-            "total_detections": len(detections),
-            "potholes": sum(
-                item.damage_type == "pothole" for item in detections
-            ),
-            "cracks": sum(
-                item.damage_type == "crack" for item in detections
-            ),
-            "high_severity": sum(
-                item.severity == "high" for item in detections
-            ),
-            "medium_severity": sum(
-                item.severity == "medium" for item in detections
-            ),
-            "low_severity": sum(
-                item.severity == "low" for item in detections
-            )
-        },
-        "detections": [item.to_dict() for item in detections]
-    })
-
 @api.get("/reports/csv")
 def report_csv():
     rows = Detection.query.order_by(Detection.timestamp.desc()).all()
