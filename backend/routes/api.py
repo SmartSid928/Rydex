@@ -123,11 +123,40 @@ def detections():
 
 @api.get("/map-data")
 def map_data():
-    query = Detection.query.filter(Detection.latitude.isnot(None), Detection.longitude.isnot(None))
-    if request.args.get("severity") in {"low", "medium", "high"}:
-        query = query.filter_by(severity=request.args["severity"])
-    rows = query.order_by(Detection.timestamp.desc()).limit(5000).all()
-    return jsonify({"detections": [row.to_dict() for row in rows]})
+    # Fetch detections that have GPS coordinates
+    detection_query = Detection.query.filter(
+        Detection.latitude.isnot(None),
+        Detection.longitude.isnot(None)
+    )
+
+    severity = request.args.get("severity")
+
+    if severity in {"low", "medium", "high"}:
+        detection_query = detection_query.filter_by(severity=severity)
+
+    detections = (
+        detection_query
+        .order_by(Detection.timestamp.desc())
+        .limit(5000)
+        .all()
+    )
+
+    # Fetch uploaded videos that have GPS coordinates
+    videos = (
+        Video.query
+        .filter(
+            Video.latitude.isnot(None),
+            Video.longitude.isnot(None)
+        )
+        .order_by(Video.upload_date.desc())
+        .limit(5000)
+        .all()
+    )
+
+    return jsonify({
+        "detections": [item.to_dict() for item in detections],
+        "videos": [_serialize_video(video) for video in videos]
+    })
 
 
 @api.get("/dashboard")
@@ -185,6 +214,7 @@ def health_score():
 def reports():
     rows = Detection.query.all()
     videos = Video.query.order_by(Video.upload_date.desc()).all()
+
     return jsonify({
         "summary": {
             "total_videos": len(videos),
@@ -195,10 +225,89 @@ def reports():
             "medium_severity": sum(item.severity == "medium" for item in rows),
             "low_severity": sum(item.severity == "low" for item in rows),
         },
+
         "health_score": _score(rows, bool(videos)),
+
         "recommendations": _recommendations(rows),
+
+        "videos": [
+            _serialize_video(video) for video in videos
+        ],
     })
 
+@api.get("/videos/<int:video_id>/report")
+def video_report(video_id):
+    video = Video.query.get_or_404(video_id)
+
+    detections = (
+        Detection.query
+        .filter_by(video_id=video.id)
+        .order_by(Detection.timestamp.desc())
+        .all()
+    )
+
+    return jsonify({
+        "video": _serialize_video(video),
+
+        "summary": {
+            "total_detections": len(detections),
+            "potholes": sum(
+                item.damage_type.lower() == "pothole"
+                for item in detections
+            ),
+            "cracks": sum(
+                item.damage_type.lower() == "crack"
+                for item in detections
+            ),
+            "high_severity": sum(
+                item.severity.lower() == "high"
+                for item in detections
+            ),
+            "medium_severity": sum(
+                item.severity.lower() == "medium"
+                for item in detections
+            ),
+            "low_severity": sum(
+                item.severity.lower() == "low"
+                for item in detections
+            )
+        },
+
+        "detections": [
+            item.to_dict() for item in detections
+        ]
+    })
+
+@api.get("/videos/<int:video_id>/report")
+def video_report(video_id):
+    video = Video.query.get_or_404(video_id)
+
+    detections = Detection.query.filter_by(
+        video_id=video.id
+    ).order_by(Detection.timestamp.desc()).all()
+
+    return jsonify({
+        "video": _serialize_video(video),
+        "summary": {
+            "total_detections": len(detections),
+            "potholes": sum(
+                item.damage_type == "pothole" for item in detections
+            ),
+            "cracks": sum(
+                item.damage_type == "crack" for item in detections
+            ),
+            "high_severity": sum(
+                item.severity == "high" for item in detections
+            ),
+            "medium_severity": sum(
+                item.severity == "medium" for item in detections
+            ),
+            "low_severity": sum(
+                item.severity == "low" for item in detections
+            )
+        },
+        "detections": [item.to_dict() for item in detections]
+    })
 
 @api.get("/reports/csv")
 def report_csv():
