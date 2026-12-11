@@ -187,14 +187,25 @@ export default function Upload() {
 
           setToast(result.message || 'Video analysis complete.')
         } catch (err) {
-          completed.push({
-            name: files[i].name,
-            status: 'error',
-            message:
-              err.response?.data?.error ||
-              'Upload failed. Check the API connection.'
-          })
-        }
+  console.error('RYDEX UPLOAD ERROR:', {
+    message: err.message,
+    status: err.response?.status,
+    response: err.response?.data,
+    code: err.code
+  })
+
+  const serverMessage =
+    err.response?.data?.error ||
+    err.response?.data?.message
+
+  completed.push({
+    name: files[i].name,
+    status: 'error',
+    message: serverMessage
+      ? `Server error (${err.response?.status || 'unknown'}): ${serverMessage}`
+      : `Upload error: ${err.message} (${err.code || 'no error code'})`
+  })
+}
 
         setResults([...completed])
       }
