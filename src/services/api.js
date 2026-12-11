@@ -5,6 +5,7 @@ const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'http://127.
 export const getDashboard = (params = {}) => api.get('/dashboard', { params }).then(({ data }) => data)
 export const getDetections = (params = {}) => api.get('/detections', { params }).then(({ data }) => data)
 export const getMapData = (params = {}) => api.get('/map-data', { params }).then(({ data }) => data)
+export const getVideoReport = (videoId) => api.get(`/videos/${videoId}/report`).then(({ data }) => data)
 export const getReports = () => api.get('/reports').then(({ data }) => data)
 export const getHealthScore = () => api.get('/health-score').then(({ data }) => data)
 export const uploadVideo = (formData, onUploadProgress) => api.post('/upload-video', formData, {
